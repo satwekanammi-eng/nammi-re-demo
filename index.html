@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Nammi AI — Real Estate Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0F2942;--navy2:#1A3550;--navy3:#243D5C;
+  --gold:#C9A96E;--gold-dk:#A8843A;--gold-lt:#E8D5B0;
+  --white:#FFFFFF;--off:#F8F6F2;
+  --gray:#8A9BB0;--gray-lt:#B8C8D8;
+  --text:#E8EFF8;--muted:rgba(232,239,248,0.55);
+  --border:rgba(201,169,110,0.18);
+  --card:rgba(255,255,255,0.04);
+  --radius:14px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--navy);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── TOP BAR ── */
+.topbar{background:rgba(15,41,66,0.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 2rem;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.topbar-brand{display:flex;align-items:center;gap:10px}
+.diamond{width:22px;height:22px}
+.brand-text{font-family:'Playfair Display',serif;font-size:16px;color:var(--white);letter-spacing:0.04em}
+.brand-text span{color:var(--gold)}
+.topbar-badge{display:flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;color:var(--gold);text-transform:uppercase}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#4ADE80;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(0.85)}}
+.topbar-link{font-size:12px;color:var(--gray);text-decoration:none;font-family:'DM Mono',monospace;letter-spacing:0.06em;transition:color .2s}
+.topbar-link:hover{color:var(--gold)}
+
+/* ── LAYOUT ── */
+.layout{display:grid;grid-template-columns:1fr 420px;min-height:calc(100vh - 56px)}
+
+/* ── LEFT PANEL ── */
+.left{padding:3rem 2.5rem;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:2rem;overflow-y:auto}
+
+.agent-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;display:flex;align-items:center;gap:1rem}
+.agent-avatar{width:52px;height:52px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:18px;color:var(--navy);font-weight:600;flex-shrink:0;border:2px solid rgba(201,169,110,0.4)}
+.agent-info h3{font-family:'Playfair Display',serif;font-size:16px;color:var(--white);margin-bottom:2px}
+.agent-info p{font-size:12px;color:var(--gray);font-family:'DM Mono',monospace;letter-spacing:0.04em}
+.agent-status{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:11px;color:#4ADE80;font-family:'DM Mono',monospace}
+
+.section-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--gold);text-transform:uppercase;margin-bottom:.5rem}
+
+.listings-title{font-family:'Playfair Display',serif;font-size:22px;color:var(--white);line-height:1.3}
+
+.listings{display:flex;flex-direction:column;gap:.75rem}
+.listing{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:1rem}
+.listing:hover{border-color:rgba(201,169,110,0.4);background:rgba(255,255,255,0.07)}
+.listing.active{border-color:var(--gold);background:rgba(201,169,110,0.08)}
+.listing-num{font-family:'DM Mono',monospace;font-size:11px;color:var(--gold);min-width:24px}
+.listing-details{flex:1}
+.listing-addr{font-size:13px;color:var(--white);font-weight:500;margin-bottom:2px}
+.listing-meta{font-size:11px;color:var(--gray);font-family:'DM Mono',monospace}
+.listing-price{font-family:'Playfair Display',serif;font-size:15px;color:var(--gold);text-align:right;white-space:nowrap}
+
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center}
+.stat-num{font-family:'Playfair Display',serif;font-size:24px;color:var(--white);font-weight:600}
+.stat-label{font-size:10px;color:var(--gray);font-family:'DM Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;margin-top:2px}
+
+.capability-list{display:flex;flex-direction:column;gap:.5rem}
+.cap{display:flex;align-items:center;gap:.75rem;font-size:13px;color:var(--muted);padding:.5rem 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+.cap:last-child{border-bottom:none}
+.cap-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);flex-shrink:0}
+
+.powered-by{margin-top:auto;padding-top:1.5rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.powered-text{font-size:11px;color:var(--gray);font-family:'DM Mono',monospace}
+.powered-brand{font-size:11px;color:var(--gold);font-family:'DM Mono',monospace;letter-spacing:0.06em}
+
+/* ── RIGHT PANEL — CHAT ── */
+.chat-panel{display:flex;flex-direction:column;background:var(--navy2)}
+
+.chat-header{padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.75rem}
+.chat-avatar{width:38px;height:38px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:justify-content:center;font-family:'Playfair Display',serif;font-size:14px;color:var(--navy);font-weight:600;flex-shrink:0;align-items:center;justify-content:center}
+.chat-hdr-info h4{font-size:14px;color:var(--white);font-weight:500;margin-bottom:1px}
+.chat-hdr-info p{font-size:11px;color:var(--gray);font-family:'DM Mono',monospace}
+.chat-pills{margin-left:auto;display:flex;gap:.5rem}
+.pill{background:rgba(201,169,110,0.12);border:1px solid rgba(201,169,110,0.25);color:var(--gold);font-size:10px;font-family:'DM Mono',monospace;padding:3px 8px;border-radius:20px;letter-spacing:0.06em}
+
+.chat-messages{flex:1;overflow-y:auto;padding:1.25rem;display:flex;flex-direction:column;gap:.875rem}
+.chat-messages::-webkit-scrollbar{width:3px}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+.msg{display:flex;flex-direction:column;max-width:85%}
+.msg.agent{align-self:flex-start}
+.msg.user{align-self:flex-end}
+.msg-bubble{padding:10px 14px;border-radius:12px;font-size:13.5px;line-height:1.6}
+.msg.agent .msg-bubble{background:rgba(255,255,255,0.07);color:var(--text);border-bottom-left-radius:3px;border:1px solid rgba(255,255,255,0.08)}
+.msg.user .msg-bubble{background:var(--gold);color:var(--navy);border-bottom-right-radius:3px;font-weight:500}
+.msg-time{font-size:10px;color:var(--gray);margin-top:3px;font-family:'DM Mono',monospace;padding:0 2px}
+.msg.user .msg-time{align-self:flex-end}
+
+.typing{display:flex;align-items:center;gap:4px;padding:10px 14px;background:rgba(255,255,255,0.07);border-radius:12px;border-bottom-left-radius:3px;width:fit-content;border:1px solid rgba(255,255,255,0.08)}
+.typing-dot{width:6px;height:6px;border-radius:50%;background:var(--gray);animation:bounce 1.2s ease-in-out infinite}
+.typing-dot:nth-child(2){animation-delay:.15s}
+.typing-dot:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+/* Lead form */
+.lead-form{background:rgba(201,169,110,0.08);border:1px solid rgba(201,169,110,0.25);border-radius:12px;padding:1rem;max-width:90%;align-self:flex-start}
+.lead-form p{font-size:12.5px;color:var(--text);margin-bottom:.75rem;line-height:1.5}
+.lead-form input{width:100%;padding:8px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:7px;font-size:12.5px;font-family:'DM Sans',sans-serif;color:var(--white);margin-bottom:.5rem;outline:none;transition:border .2s}
+.lead-form input::placeholder{color:var(--gray)}
+.lead-form input:focus{border-color:var(--gold)}
+.lead-form button{width:100%;padding:9px;background:var(--gold);color:var(--navy);border:none;border-radius:7px;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;transition:background .2s}
+.lead-form button:hover{background:var(--gold-dk)}
+
+/* Quick replies */
+.quick-replies{display:flex;flex-wrap:wrap;gap:6px;align-self:flex-start;max-width:100%}
+.qr{padding:6px 12px;background:transparent;border:1px solid var(--border);border-radius:20px;font-size:12px;color:var(--gray-lt);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;white-space:nowrap}
+.qr:hover{background:rgba(201,169,110,0.1);border-color:var(--gold);color:var(--gold)}
+
+/* Notification banner */
+.notif{display:none;background:var(--navy3);border:1px solid rgba(74,222,128,0.3);border-radius:8px;padding:.75rem 1rem;margin:.5rem 1.25rem;font-size:12px;color:#4ADE80;font-family:'DM Mono',monospace;align-items:center;gap:.5rem}
+.notif.show{display:flex;animation:slideIn .3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+.chat-input-wrap{padding:.875rem 1.25rem;border-top:1px solid var(--border);display:flex;gap:.625rem;align-items:flex-end}
+#chat-input{flex:1;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:22px;padding:9px 16px;font-size:13.5px;font-family:'DM Sans',sans-serif;color:var(--white);outline:none;resize:none;max-height:100px;line-height:1.45;transition:border .2s}
+#chat-input::placeholder{color:var(--gray)}
+#chat-input:focus{border-color:rgba(201,169,110,0.5)}
+#send-btn{width:38px;height:38px;border-radius:50%;background:var(--gold);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .2s}
+#send-btn:hover{background:var(--gold-dk)}
+#send-btn svg{width:15px;height:15px;fill:var(--navy)}
+
+/* Success state */
+.success-state{text-align:center;padding:1rem;display:none}
+.success-state.show{display:block}
+
+@media(max-width:768px){
+  .layout{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .left{padding:1.5rem;border-right:none;border-bottom:1px solid var(--border);gap:1.25rem}
+  .stats-row{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <svg class="diamond" viewBox="0 0 22 22" fill="none">
+      <polygon points="11,2 20,11 11,20 2,11" stroke="#C9A96E" stroke-width="1.5" fill="none"/>
+      <polygon points="11,6 16,11 11,16 6,11" fill="#C9A96E" opacity="0.22"/>
+      <line x1="11" y1="2" x2="11" y2="20" stroke="#C9A96E" stroke-width="0.6" opacity="0.4"/>
+      <line x1="2" y1="11" x2="20" y2="11" stroke="#C9A96E" stroke-width="0.6" opacity="0.4"/>
+    </svg>
+    <span class="brand-text">NAMMI <span>AI</span></span>
+  </div>
+  <div class="topbar-badge">
+    <div class="live-dot"></div>
+    Live Demo Environment
+  </div>
+  <a href="https://nammiai.com" class="topbar-link">NAMMIAI.COM</a>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="layout">
+
+  <!-- LEFT PANEL -->
+  <div class="left">
+
+    <!-- Agent card -->
+    <div class="agent-card">
+      <div class="agent-avatar">SC</div>
+      <div class="agent-info">
+        <h3>Sarah Chen Realty</h3>
+        <p>HOUSTON, TX · REAL ESTATE</p>
+      </div>
+      <div class="agent-status">
+        <div class="live-dot"></div>
+        AI Active
+      </div>
+    </div>
+
+    <!-- Listings -->
+    <div>
+      <div class="section-label">Active Listings</div>
+      <div class="listings-title">Client's property portfolio</div>
+    </div>
+
+    <div class="listings">
+      <div class="listing active" onclick="selectListing(0)">
+        <div class="listing-num">01</div>
+        <div class="listing-details">
+          <div class="listing-addr">4821 Magnolia Creek Dr</div>
+          <div class="listing-meta">The Woodlands · 4bd / 3ba · 2,840 sqft</div>
+        </div>
+        <div class="listing-price">$685K</div>
+      </div>
+      <div class="listing" onclick="selectListing(1)">
+        <div class="listing-num">02</div>
+        <div class="listing-details">
+          <div class="listing-addr">1203 Heights Blvd</div>
+          <div class="listing-meta">Houston Heights · 3bd / 2ba · 1,920 sqft</div>
+        </div>
+        <div class="listing-price">$425K</div>
+      </div>
+      <div class="listing" onclick="selectListing(2)">
+        <div class="listing-num">03</div>
+        <div class="listing-details">
+          <div class="listing-addr">7764 Memorial Dr</div>
+          <div class="listing-meta">Memorial · 5bd / 4ba · 4,200 sqft</div>
+        </div>
+        <div class="listing-price">$1.15M</div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div>
+      <div class="section-label">Live Stats</div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-num" id="leads-count">0</div>
+          <div class="stat-label">Leads Captured</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="msg-count">0</div>
+          <div class="stat-label">Messages</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">24/7</div>
+          <div class="stat-label">Availability</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Capabilities -->
+    <div>
+      <div class="section-label">What This AI Does</div>
+      <div class="capability-list">
+        <div class="cap"><div class="cap-dot"></div>Answers listing questions instantly</div>
+        <div class="cap"><div class="cap-dot"></div>Captures buyer name, email & phone</div>
+        <div class="cap"><div class="cap-dot"></div>Schedules showings automatically</div>
+        <div class="cap"><div class="cap-dot"></div>Notifies agent of every new lead</div>
+        <div class="cap"><div class="cap-dot"></div>Works 24/7 — no missed inquiries</div>
+        <div class="cap"><div class="cap-dot"></div>Trained on agent's specific listings</div>
+      </div>
+    </div>
+
+    <div class="powered-by">
+      <span class="powered-text">Powered by</span>
+      <span class="powered-brand">NAMMI AI · NAMMIAI.COM</span>
+    </div>
+
+  </div>
+
+  <!-- RIGHT — CHAT -->
+  <div class="chat-panel">
+
+    <div class="chat-header">
+      <div class="chat-avatar">SC</div>
+      <div class="chat-hdr-info">
+        <h4>Sarah's AI Assistant</h4>
+        <p>Online · Responds instantly</p>
+      </div>
+      <div class="chat-pills">
+        <span class="pill">LIVE</span>
+        <span class="pill">AI</span>
+      </div>
+    </div>
+
+    <div id="notif" class="notif"></div>
+
+    <div class="chat-messages" id="messages"></div>
+
+    <div class="chat-input-wrap">
+      <textarea id="chat-input" placeholder="Ask about listings, pricing, scheduling..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button id="send-btn" onclick="sendMsg()">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const NAVY = '#0F2942';
+let leadsCaptured = 0;
+let msgTotal = 0;
+let awaitingLead = false;
+let leadDone = false;
+
+const listings = [
+  { addr:"4821 Magnolia Creek Dr, The Woodlands", price:"$685,000", beds:4, baths:3, sqft:"2,840", hoa:"$180/mo", yr:2018, school:"Conroe ISD", notes:"Pool, 3-car garage, backs to greenbelt", status:"For Sale" },
+  { addr:"1203 Heights Blvd, Houston Heights", price:"$425,000", beds:3, baths:2, sqft:"1,920", hoa:"None", yr:2009, school:"HISD", notes:"Renovated kitchen, walkable, no HOA", status:"New Listing" },
+  { addr:"7764 Memorial Dr, Memorial", price:"$1,150,000", beds:5, baths:4, sqft:"4,200", hoa:"$220/mo", yr:2015, school:"Spring Branch ISD", notes:"Smart home, wine cellar, chef's kitchen", status:"Open House Sun" },
+];
+
+let activeListing = 0;
+
+function selectListing(i) {
+  activeListing = i;
+  document.querySelectorAll('.listing').forEach((el,idx) => el.classList.toggle('active', idx===i));
+}
+
+const now = () => new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+
+function intent(msg) {
+  const m = msg.toLowerCase();
+  if (/price|cost|how much|afford|budget/.test(m)) return 'price';
+  if (/school|district|kids|education/.test(m)) return 'school';
+  if (/pool|garage|bedroom|bath|sqft|size|feature|kitchen|smart/.test(m)) return 'features';
+  if (/hoa|fee|tax/.test(m)) return 'hoa';
+  if (/tour|visit|see|showing|schedule|available/.test(m)) return 'tour';
+  if (/offer|buy|purchase|ready|interested/.test(m)) return 'ready';
+  if (/neighborhood|area|location|commute|near/.test(m)) return 'location';
+  if (/hi|hello|hey|help|start/.test(m)) return 'greet';
+  return 'general';
+}
+
+function getReply(int, msg) {
+  const l = listings[activeListing];
+  const map = {
+    greet: [`Hi! I'm Sarah's AI assistant. I can answer questions about her listings, schedule tours, and capture your info for Sarah to follow up. What would you like to know?`, ["View listings","Pricing info","Schedule a tour","School districts"]],
+    price: [`${l.addr} is listed at **${l.price}**. It's a ${l.beds}-bed, ${l.baths}-bath home with ${l.sqft} sqft. Would you like to know more about what's included, or shall I get Sarah to reach out with financing options?`, ["Tell me more","Schedule a showing","Financing options","Other listings"]],
+    school: [`This home is in **${l.school}** — one of the stronger districts in the Houston area. Great for families. Would you like info on specific schools nearby?`, ["More about the area","Schedule a tour","Tell me about the home","Contact Sarah"]],
+    features: [`${l.addr} features: **${l.beds} bed / ${l.baths} bath**, ${l.sqft} sqft, built in ${l.yr}. ${l.notes}. It's a ${l.status} property. Want to schedule a private tour?`, ["Schedule a showing","Pricing details","HOA info","More listings"]],
+    hoa: [`HOA for this property: **${l.hoa}**. Property taxes in Houston run roughly 2–2.5% annually — no state income tax in Texas! Want me to connect you with Sarah for a full cost breakdown?`, ["Yes connect me","Schedule a tour","Tell me more","Other listings"]],
+    tour: [`Sarah would love to show you the property! To book a tour I just need a few quick details from you.`, "form", []],
+    ready: [`That's exciting! Let me get your info to Sarah so she can reach out today.`, "form", []],
+    location: [`${l.addr} is in a great location — ${l.notes.split(',')[0]}. Easy access to major highways, dining, and shopping. Want me to set up a tour so you can see the neighborhood firsthand?`, ["Schedule a tour","Pricing","School info","Contact Sarah"]],
+    general: [`Great question about ${l.addr}! This is a ${l.beds}-bed, ${l.baths}-bath home listed at ${l.price}. What specifically would you like to know more about?`, ["Pricing","Features","Schools","Schedule a tour"]],
+  };
+  return map[int] || map.general;
+}
+
+function addMsg(text, sender, quick=[], type=null) {
+  const msgs = document.getElementById('messages');
+
+  if (type === 'typing') {
+    const el = document.createElement('div');
+    el.className = 'msg agent'; el.id = 'typing';
+    el.innerHTML = `<div class="typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+    msgs.appendChild(el); msgs.scrollTop = msgs.scrollHeight; return;
+  }
+
+  document.getElementById('typing')?.remove();
+
+  const el = document.createElement('div');
+  el.className = `msg ${sender}`;
+  const fmt = text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+  el.innerHTML = `<div class="msg-bubble">${fmt}</div><div class="msg-time">${now()}</div>`;
+  msgs.appendChild(el);
+
+  if (type === 'form' && !leadDone) {
+    const form = document.createElement('div');
+    form.className = 'lead-form';
+    form.innerHTML = `
+      <p>Drop your details and Sarah will personally reach out within the hour:</p>
+      <input type="text" id="lf-name" placeholder="Your name" />
+      <input type="tel" id="lf-phone" placeholder="Phone number" />
+      <input type="email" id="lf-email" placeholder="Email address" />
+      <button onclick="submitLead()">Send My Info to Sarah →</button>`;
+    msgs.appendChild(form);
+    awaitingLead = true;
+  }
+
+  if (quick && quick.length) {
+    const qr = document.createElement('div');
+    qr.className = 'quick-replies';
+    quick.forEach(q => {
+      const btn = document.createElement('button');
+      btn.className = 'qr'; btn.textContent = q;
+      btn.onclick = () => { qr.remove(); processMsg(q); };
+      qr.appendChild(btn);
+    });
+    msgs.appendChild(qr);
+  }
+
+  msgs.scrollTop = msgs.scrollHeight;
+  msgTotal++;
+  document.getElementById('msg-count').textContent = msgTotal;
+}
+
+function submitLead() {
+  const name = document.getElementById('lf-name')?.value?.trim();
+  const phone = document.getElementById('lf-phone')?.value?.trim();
+  const email = document.getElementById('lf-email')?.value?.trim();
+  if (!name || (!phone && !email)) { alert('Please enter your name and at least a phone or email.'); return; }
+
+  leadDone = true; awaitingLead = false;
+  document.querySelectorAll('.lead-form').forEach(f => {
+    f.innerHTML = `<div style="text-align:center;padding:.5rem"><div style="font-size:20px;margin-bottom:6px">✅</div><p style="font-weight:600;color:#C9A96E">Got it, ${name}!</p><p style="font-size:12px;color:#8A9BB0;margin-top:4px">Sarah will be in touch within the hour.</p></div>`;
+  });
+
+  leadsCaptured++;
+  document.getElementById('leads-count').textContent = leadsCaptured;
+
+  const notif = document.getElementById('notif');
+  notif.textContent = `🔔 New lead captured — ${name} · ${phone || email}`;
+  notif.classList.add('show');
+  setTimeout(() => notif.classList.remove('show'), 6000);
+
+  setTimeout(() => addMsg(`Perfect! Sarah has your info and will reach out shortly. In the meantime — is there anything else you'd like to know about the listing?`, 'agent', ["Tell me more","Other listings","Pricing","Nothing, thanks"]), 800);
+}
+
+function processMsg(text) {
+  addMsg(text, 'user');
+  addMsg('','agent',[],'typing');
+  const delay = 700 + Math.random()*500;
+  setTimeout(() => {
+    const int = intent(text);
+    const reply = getReply(int, text);
+    if (Array.isArray(reply) && reply[1] === 'form') {
+      addMsg(reply[0], 'agent', [], 'form');
+    } else if (Array.isArray(reply)) {
+      addMsg(reply[0], 'agent', reply[1] || []);
+    }
+  }, delay);
+}
+
+function sendMsg() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = ''; autoResize(input);
+  processMsg(text);
+}
+
+function handleKey(e) { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } }
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,100)+'px'; }
+
+// Opening message
+setTimeout(() => {
+  addMsg("Hi! 👋 I'm Sarah's AI assistant — available 24/7 to answer questions about her Houston listings, pricing, schools, and more. What can I help you with today?", 'agent', ["View all listings","Pricing on a property","Schedule a tour","School districts"]);
+}, 600);
+</script>
+</body>
+</html>
