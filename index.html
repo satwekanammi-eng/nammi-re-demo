@@ -279,16 +279,16 @@ body{font-family:'DM Sans',sans-serif;background:var(--navy);color:var(--text);m
 </div>
 
 <script>
-const NAVY = '#0F2942';
 let leadsCaptured = 0;
 let msgTotal = 0;
-let awaitingLead = false;
 let leadDone = false;
+let buyerProfile = { beds:null, baths:null, budget:null, area:null, mustHaves:[] };
+let searchMode = false;
 
 const listings = [
-  { addr:"4821 Magnolia Creek Dr, The Woodlands", price:"$685,000", beds:4, baths:3, sqft:"2,840", hoa:"$180/mo", yr:2018, school:"Conroe ISD", notes:"Pool, 3-car garage, backs to greenbelt", status:"For Sale" },
-  { addr:"1203 Heights Blvd, Houston Heights", price:"$425,000", beds:3, baths:2, sqft:"1,920", hoa:"None", yr:2009, school:"HISD", notes:"Renovated kitchen, walkable, no HOA", status:"New Listing" },
-  { addr:"7764 Memorial Dr, Memorial", price:"$1,150,000", beds:5, baths:4, sqft:"4,200", hoa:"$220/mo", yr:2015, school:"Spring Branch ISD", notes:"Smart home, wine cellar, chef's kitchen", status:"Open House Sun" },
+  { id:0, addr:"4821 Magnolia Creek Dr", area:"The Woodlands", price:685000, priceStr:"$685,000", beds:4, baths:3, sqft:"2,840", hoa:"$180/mo", yr:2018, school:"Conroe ISD", notes:"Pool, 3-car garage, backs to greenbelt", status:"For Sale", tags:["pool","garage","greenbelt","family"] },
+  { id:1, addr:"1203 Heights Blvd", area:"Houston Heights", price:425000, priceStr:"$425,000", beds:3, baths:2, sqft:"1,920", hoa:"None", yr:2009, school:"HISD", notes:"Renovated kitchen, walkable neighborhood, no HOA", status:"New Listing", tags:["walkable","renovated","no hoa","urban"] },
+  { id:2, addr:"7764 Memorial Dr", area:"Memorial", price:1150000, priceStr:"$1,150,000", beds:5, baths:4, sqft:"4,200", hoa:"$220/mo", yr:2015, school:"Spring Branch ISD", notes:"Smart home, wine cellar, chef's kitchen, open house Sunday", status:"Open House Sun", tags:["smart home","luxury","wine cellar","chef kitchen"] },
 ];
 
 let activeListing = 0;
@@ -298,35 +298,119 @@ function selectListing(i) {
   document.querySelectorAll('.listing').forEach((el,idx) => el.classList.toggle('active', idx===i));
 }
 
-const now = () => new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+const ts = () => new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+
+function matchListings(profile) {
+  return listings.filter(l => {
+    if (profile.beds && l.beds < profile.beds) return false;
+    if (profile.budget && l.price > profile.budget) return false;
+    if (profile.area && !l.area.toLowerCase().includes(profile.area.toLowerCase())) return false;
+    return true;
+  });
+}
+
+function formatListing(l) {
+  return `**${l.addr}, ${l.area}**\n${l.beds} bed / ${l.baths} bath · ${l.sqft} sqft · ${l.priceStr}\n${l.school} · ${l.notes}`;
+}
 
 function intent(msg) {
   const m = msg.toLowerCase();
-  if (/price|cost|how much|afford|budget/.test(m)) return 'price';
+  if (/other listing|browse|see all|what.*have|show me|all listing|any listing/.test(m)) return 'browse';
+  if (/what.*look|what.*want|criteria|filter|search|find me|looking for|need a|want a/.test(m)) return 'search';
+  if (/(\d)\s*bed|bedroom|bed/.test(m)) return 'beds';
+  if (/budget|afford|under|max|price range|how much|(\$[\d,]+)/.test(m)) return 'budget';
+  if (/woodlands|heights|memorial|katy|sugar land|montrose|midtown|pearland|area|neighborhood|location|where/.test(m)) return 'area';
+  if (/pool|garage|school|yard|office|hoa|no hoa|walk|renovated|smart|luxury|new/.test(m)) return 'features';
+  if (/price|cost|how much|listed/.test(m)) return 'price';
   if (/school|district|kids|education/.test(m)) return 'school';
-  if (/pool|garage|bedroom|bath|sqft|size|feature|kitchen|smart/.test(m)) return 'features';
-  if (/hoa|fee|tax/.test(m)) return 'hoa';
-  if (/tour|visit|see|showing|schedule|available/.test(m)) return 'tour';
-  if (/offer|buy|purchase|ready|interested/.test(m)) return 'ready';
-  if (/neighborhood|area|location|commute|near/.test(m)) return 'location';
-  if (/hi|hello|hey|help|start/.test(m)) return 'greet';
+  if (/hoa|fee|tax|monthly/.test(m)) return 'hoa';
+  if (/tour|visit|see|showing|schedule|come by|available|open house/.test(m)) return 'tour';
+  if (/offer|buy|purchase|ready|interested|want it|take it/.test(m)) return 'ready';
+  if (/hi|hello|hey|help|start|good morning|good afternoon/.test(m)) return 'greet';
+  if (/thank|great|perfect|awesome|sounds good/.test(m)) return 'thanks';
   return 'general';
 }
 
 function getReply(int, msg) {
+  const m = msg.toLowerCase();
   const l = listings[activeListing];
-  const map = {
-    greet: [`Hi! I'm Sarah's AI assistant. I can answer questions about her listings, schedule tours, and capture your info for Sarah to follow up. What would you like to know?`, ["View listings","Pricing info","Schedule a tour","School districts"]],
-    price: [`${l.addr} is listed at **${l.price}**. It's a ${l.beds}-bed, ${l.baths}-bath home with ${l.sqft} sqft. Would you like to know more about what's included, or shall I get Sarah to reach out with financing options?`, ["Tell me more","Schedule a showing","Financing options","Other listings"]],
-    school: [`This home is in **${l.school}** — one of the stronger districts in the Houston area. Great for families. Would you like info on specific schools nearby?`, ["More about the area","Schedule a tour","Tell me about the home","Contact Sarah"]],
-    features: [`${l.addr} features: **${l.beds} bed / ${l.baths} bath**, ${l.sqft} sqft, built in ${l.yr}. ${l.notes}. It's a ${l.status} property. Want to schedule a private tour?`, ["Schedule a showing","Pricing details","HOA info","More listings"]],
-    hoa: [`HOA for this property: **${l.hoa}**. Property taxes in Houston run roughly 2–2.5% annually — no state income tax in Texas! Want me to connect you with Sarah for a full cost breakdown?`, ["Yes connect me","Schedule a tour","Tell me more","Other listings"]],
-    tour: [`Sarah would love to show you the property! To book a tour I just need a few quick details from you.`, "form", []],
-    ready: [`That's exciting! Let me get your info to Sarah so she can reach out today.`, "form", []],
-    location: [`${l.addr} is in a great location — ${l.notes.split(',')[0]}. Easy access to major highways, dining, and shopping. Want me to set up a tour so you can see the neighborhood firsthand?`, ["Schedule a tour","Pricing","School info","Contact Sarah"]],
-    general: [`Great question about ${l.addr}! This is a ${l.beds}-bed, ${l.baths}-bath home listed at ${l.price}. What specifically would you like to know more about?`, ["Pricing","Features","Schools","Schedule a tour"]],
-  };
-  return map[int] || map.general;
+
+  // Browse / other listings
+  if (int === 'browse') {
+    return [`Here are all of Sarah's current listings:\n\n🏡 **4821 Magnolia Creek Dr, The Woodlands** — $685,000 · 4 bed/3 bath · Pool & 3-car garage\n🏡 **1203 Heights Blvd, Houston Heights** — $425,000 · 3 bed/2 bath · Renovated, no HOA\n🏡 **7764 Memorial Dr, Memorial** — $1,150,000 · 5 bed/4 bath · Luxury smart home\n\nWould you like to tell me what you're looking for? I can find the best match for you.`, ["Tell me what fits my budget","I have specific needs","Schedule a tour","Contact Sarah"]];
+  }
+
+  // Search / filter flow
+  if (int === 'search' || int === 'beds' || int === 'budget' || int === 'area') {
+    searchMode = true;
+
+    // Extract beds
+    const bedsMatch = m.match(/(\d)\s*bed/);
+    if (bedsMatch) buyerProfile.beds = parseInt(bedsMatch[1]);
+
+    // Extract budget
+    const budgetMatch = m.match(/\$?([\d,]+)k?/);
+    if (budgetMatch) {
+      let b = parseInt(budgetMatch[1].replace(/,/g,''));
+      if (b < 10000) b = b * 1000;
+      buyerProfile.budget = b;
+    }
+
+    // Extract area
+    const areas = ['woodlands','heights','memorial','katy','sugar land','montrose','midtown','pearland'];
+    areas.forEach(a => { if (m.includes(a)) buyerProfile.area = a; });
+
+    // If we have enough info, match
+    if (buyerProfile.beds || buyerProfile.budget || buyerProfile.area) {
+      const matches = matchListings(buyerProfile);
+      if (matches.length === 0) {
+        return [`I don't have an exact match for those criteria right now, but Sarah gets new listings regularly. Let me grab your info so she can notify you when something comes up.`, 'form', []];
+      } else if (matches.length === 1) {
+        const match = matches[0];
+        selectListing(match.id);
+        return [`Based on what you're looking for, **${match.addr} in ${match.area}** is your best match!\n\n${match.beds} bed / ${match.baths} bath · ${match.sqft} sqft · ${match.priceStr}\n${match.notes}\n\nWant to schedule a tour or get more details?`, ["Schedule a tour","Pricing details","School info","See all listings"]];
+      } else {
+        const list = matches.map(m => `🏡 **${m.addr}, ${m.area}** — ${m.priceStr} · ${m.beds}bd/${m.baths}ba`).join('\n');
+        return [`I found **${matches.length} listings** that could work:\n\n${list}\n\nWhich one interests you most? Or tell me more about your must-haves — pool, school district, no HOA — and I'll narrow it down further.`, ["Tell me must-haves","Schedule a tour","Contact Sarah"]];
+      }
+    }
+
+    // Not enough info yet — ask qualifying questions
+    if (!buyerProfile.beds && !buyerProfile.budget && !buyerProfile.area) {
+      return [`I'd love to help you find the right home! Let me ask a few quick questions:\n\nHow many **bedrooms** do you need? And do you have a **price range** in mind?`, ["2-3 bedrooms","4+ bedrooms","Under $500K","$500K–$800K"]];
+    }
+    if (!buyerProfile.area) {
+      return [`Got it! Any preferred **area or neighborhood** in Houston? Or are you open to different parts of the city?`, ["The Woodlands","Houston Heights","Memorial","I'm flexible"]];
+    }
+    if (!buyerProfile.budget) {
+      return [`What's your **budget range**? This helps me find the best fit.`, ["Under $500K","$500K–$800K","Over $800K","Flexible"]];
+    }
+  }
+
+  if (int === 'features') {
+    const hasPool = /pool/.test(m);
+    const noHoa = /no hoa/.test(m);
+    const isLuxury = /luxury|smart|wine/.test(m);
+    const isWalkable = /walk|urban/.test(m);
+
+    if (hasPool) { selectListing(0); return [`If a pool is a must-have, **4821 Magnolia Creek Dr in The Woodlands** is your best bet. It has a private pool, 3-car garage, and backs to a greenbelt — listed at $685,000. Want a tour?`, ["Schedule a tour","More details","Pricing info","See other listings"]]; }
+    if (noHoa) { selectListing(1); return [`For no HOA, **1203 Heights Blvd in the Heights** is perfect — $425,000 with a fully renovated kitchen and a great walkable neighborhood. Interested?`, ["Schedule a tour","More details","School info","See all listings"]]; }
+    if (isLuxury) { selectListing(2); return [`If you want luxury, **7764 Memorial Dr** is the one — $1.15M, smart home system, wine cellar, chef's kitchen, and an open house this Sunday. Want to come see it?`, ["Schedule a tour","Pricing details","School info","See other listings"]]; }
+    if (isWalkable) { selectListing(1); return [`For walkability and urban character, the **Heights listing at $425,000** is the standout. Close to restaurants, coffee shops, and downtown. No HOA either. Want to see it?`, ["Schedule a tour","More details","Pricing info","Contact Sarah"]]; }
+
+    return [`${l.addr} features: **${l.beds} bed / ${l.baths} bath**, ${l.sqft} sqft, built ${l.yr}. ${l.notes}. Any specific features you're looking for — pool, garage, school district?`, ["Pool required","No HOA","Good schools","Walkable area"]];
+  }
+
+  if (int === 'price') return [`**${l.addr}** is listed at **${l.priceStr}**. That's ${l.beds} bed / ${l.baths} bath, ${l.sqft} sqft in ${l.area}. Want me to walk you through all three listings by price?`, ["Show all listings by price","Schedule a tour","Financing options","Contact Sarah"]];
+  if (int === 'school') return [`**${l.addr}** is in the **${l.school}** district — highly regarded in the Houston area. Great for families. Want details on any other listings' school districts?`, ["Compare all school districts","Schedule a tour","Tell me about this home","Contact Sarah"]];
+  if (int === 'hoa') return [`HOA for **${l.addr}**: **${l.hoa}**. Houston property taxes run 2–2.5% annually — no state income tax in Texas. Want a full monthly cost breakdown from Sarah?`, ["Yes get me a breakdown","Schedule a tour","Tell me more","No HOA listings"]];
+  if (int === 'tour') return [`Sarah would love to show you around! I just need a few quick details to get you set up.`, 'form', []];
+  if (int === 'ready') return [`Exciting! Let me get your info to Sarah right now.`, 'form', []];
+  if (int === 'thanks') return [`Of course! Is there anything else I can help you with? Happy to find listings, answer questions, or get Sarah on the line.`, ["See all listings","Schedule a tour","Contact Sarah","Nothing, thanks"]];
+  if (int === 'greet') return [`Hi there! 👋 I'm Sarah's AI assistant, available 24/7. I can help you find the right home, answer questions about any of her listings, or get Sarah to reach out directly.\n\nWhat are you looking for?`, ["Browse all listings","Help me find a home","Pricing info","Schedule a tour"]];
+
+  // General fallback — ask qualifying questions
+  return [`Good question! To point you in the right direction — what are you looking for in a home? Things like bedrooms, price range, area, or must-haves like a pool or good school district all help me find your best match.`, ["I need 3+ bedrooms","Budget under $600K","The Woodlands area","I want a pool"]];
 }
 
 function addMsg(text, sender, quick=[], type=null) {
@@ -344,7 +428,7 @@ function addMsg(text, sender, quick=[], type=null) {
   const el = document.createElement('div');
   el.className = `msg ${sender}`;
   const fmt = text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
-  el.innerHTML = `<div class="msg-bubble">${fmt}</div><div class="msg-time">${now()}</div>`;
+  el.innerHTML = `<div class="msg-bubble">${fmt}</div><div class="msg-time">${ts()}</div>`;
   msgs.appendChild(el);
 
   if (type === 'form' && !leadDone) {
@@ -357,7 +441,6 @@ function addMsg(text, sender, quick=[], type=null) {
       <input type="email" id="lf-email" placeholder="Email address" />
       <button onclick="submitLead()">Send My Info to Sarah →</button>`;
     msgs.appendChild(form);
-    awaitingLead = true;
   }
 
   if (quick && quick.length) {
@@ -383,7 +466,7 @@ function submitLead() {
   const email = document.getElementById('lf-email')?.value?.trim();
   if (!name || (!phone && !email)) { alert('Please enter your name and at least a phone or email.'); return; }
 
-  leadDone = true; awaitingLead = false;
+  leadDone = true;
   document.querySelectorAll('.lead-form').forEach(f => {
     f.innerHTML = `<div style="text-align:center;padding:.5rem"><div style="font-size:20px;margin-bottom:6px">✅</div><p style="font-weight:600;color:#C9A96E">Got it, ${name}!</p><p style="font-size:12px;color:#8A9BB0;margin-top:4px">Sarah will be in touch within the hour.</p></div>`;
   });
@@ -396,13 +479,12 @@ function submitLead() {
   notif.classList.add('show');
   setTimeout(() => notif.classList.remove('show'), 6000);
 
-  setTimeout(() => addMsg(`Perfect! Sarah has your info and will reach out shortly. In the meantime — is there anything else you'd like to know about the listing?`, 'agent', ["Tell me more","Other listings","Pricing","Nothing, thanks"]), 800);
+  setTimeout(() => addMsg(`You're all set, ${name}! Sarah will reach out soon. In the meantime, is there anything else you'd like to know — more about the listing, the neighborhood, or financing options?`, 'agent', ["More about the listing","Neighborhood info","See other homes","I'm good, thanks"]), 800);
 }
 
 function processMsg(text) {
   addMsg(text, 'user');
   addMsg('','agent',[],'typing');
-  const delay = 700 + Math.random()*500;
   setTimeout(() => {
     const int = intent(text);
     const reply = getReply(int, text);
@@ -411,7 +493,7 @@ function processMsg(text) {
     } else if (Array.isArray(reply)) {
       addMsg(reply[0], 'agent', reply[1] || []);
     }
-  }, delay);
+  }, 700 + Math.random()*500);
 }
 
 function sendMsg() {
@@ -425,9 +507,8 @@ function sendMsg() {
 function handleKey(e) { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } }
 function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,100)+'px'; }
 
-// Opening message
 setTimeout(() => {
-  addMsg("Hi! 👋 I'm Sarah's AI assistant — available 24/7 to answer questions about her Houston listings, pricing, schools, and more. What can I help you with today?", 'agent', ["View all listings","Pricing on a property","Schedule a tour","School districts"]);
+  addMsg("Hi! 👋 I'm Sarah's AI assistant, here 24/7. I can help you find the right home from her Houston listings — just tell me what you're looking for.\n\nWhat matters most to you in a home?", 'agent', ["Browse all listings","Help me find a match","Schedule a tour","Speak to Sarah"]);
 }, 600);
 </script>
 </body>
